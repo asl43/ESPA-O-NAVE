@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🚀 Space Shooter MAX</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: linear-gradient(180deg, #000 0%, #001a33 100%);
+  color: white;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  text-align: center;
+  overflow: hidden;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+h2 {
+  font-size: 2.5em;
+  text-shadow: 0 0 20px cyan, 0 0 40px cyan;
+  margin: 20px 0;
+  letter-spacing: 3px;
+}
+
+#loginBox {
+  background: rgba(0, 255, 255, 0.1);
+  padding: 30px;
+  border-radius: 15px;
+  border: 2px solid cyan;
+  box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+}
+
+#loginBox input {
+  padding: 12px 20px;
+  font-size: 16px;
+  border: 2px solid cyan;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  border-radius: 8px;
+  margin: 10px;
+  width: 250px;
+}
+
+#loginBox input:focus {
+  outline: none;
+  box-shadow: 0 0 15px cyan;
+}
+
+canvas {
+  background: linear-gradient(180deg, #000814 0%, #001d3d 100%);
+  border: 3px solid cyan;
+  display: block;
+  margin: 20px auto;
+  box-shadow: 0 0 40px rgba(0, 255, 255, 0.5);
+  border-radius: 10px;
+}
+
+button {
+  padding: 12px 24px;
+  margin: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #00d4ff 0%, #0088cc 100%);
+  border: 2px solid cyan;
+  color: white;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px cyan;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+#hud {
+  background: rgba(0, 255, 255, 0.1);
+  padding: 15px 30px;
+  border-radius: 10px;
+  font-size: 1.2em;
+  font-weight: bold;
+  display: inline-block;
+  margin: 10px;
+  border: 2px solid rgba(0, 255, 255, 0.3);
+}
+
+#controls {
+  margin: 15px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+#controls button {
+  font-size: 24px;
+  min-width: 70px;
+}
+
+#shop {
+  margin: 15px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.powerup-active {
+  background: linear-gradient(135deg, #ff0080 0%, #cc0066 100%);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 10px #ff0080; }
+  50% { box-shadow: 0 0 25px #ff0080; }
+}
+
+#gameOver {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.95);
+  padding: 40px;
+  border-radius: 20px;
+  border: 3px solid red;
+  box-shadow: 0 0 50px rgba(255, 0, 0, 0.5);
+  z-index: 1000;
+  display: none;
+}
+
+#particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (max-width: 600px) {
+  h2 { font-size: 1.8em; }
+  canvas { width: 90vw; height: auto; }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<h2>🚀 SPACE SHOOTER MAX</h2>
+
+<div id="loginBox">
+  <h3>🎮 Entrar no Jogo</h3>
+  <input id="user" placeholder="CPF ou Email" type="text">
+  <br>
+  <button onclick="login()">🚀 ENTRAR</button>
+</div>
+
+<div id="hud" style="display:none">
+  ❤️ Vidas: <span id="vidas">3</span> |
+  🎯 Score: <span id="score">0</span> |
+  🧩 Fase: <span id="fase">1</span> |
+  ⚡ Combo: <span id="combo">0</span>x
+</div>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<div id="controls" style="display:none">
+  <button onmousedown="startMove(-1)" onmouseup="stopMove()" ontouchstart="startMove(-1)" ontouchend="stopMove()">⬅️ Esquerda</button>
+  <button onclick="shoot()" ontouchstart="shoot()">🔥 ATIRAR</button>
+  <button onmousedown="startMove(1)" onmouseup="stopMove()" ontouchstart="startMove(1)" ontouchend="stopMove()">➡️ Direita</button>
+</div>
+
+<div id="shop" style="display:none">
+  <button onclick="comprar('vidas')">❤️ +3 Vidas (R$ 5,00)</button>
+  <button onclick="comprar('laser')" id="laserBtn">🔥 Laser Duplo (R$ 10,00)</button>
+  <button onclick="comprar('escudo')">🛡️ Escudo (R$ 7,00)</button>
+</div>
+
+<div id="gameOver">
+  <h2 style="color: red;">💀 GAME OVER</h2>
+  <p style="font-size: 1.5em; margin: 20px 0;">Score Final: <span id="finalScore"></span></p>
+  <p style="font-size: 1.2em;">Fase Alcançada: <span id="finalFase"></span></p>
+  <button onclick="location.reload()" style="margin-top: 20px;">🔄 JOGAR NOVAMENTE</button>
+</div>
+
+<script>
+const API = "COLE_URL_DO_APPS_SCRIPT";
+
+let user = "", score = 0, fase = 1, vidas = 3;
+let laser = false, escudo = false, combo = 0;
+let moveDirection = 0, moveInterval = null;
+let lastComboTime = Date.now();
+
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+const particlesCanvas = document.getElementById("particles");
+const pCtx = particlesCanvas.getContext("2d");
+
+particlesCanvas.width = window.innerWidth;
+particlesCanvas.height = window.innerHeight;
+
+let player = { x: 180, y: 520, w: 40, h: 40, speed: 5 };
+let bullets = [], enemies = [], powerups = [], explosions = [], stars = [];
+
+// Criar estrelas de fundo
+for (let i = 0; i < 100; i++) {
+  stars.push({
+    x: Math.random() * c.width,
+    y: Math.random() * c.height,
+    speed: Math.random() * 2 + 1,
+    size: Math.random() * 2
+  });
+}
+
+function login() {
+  const userInput = document.getElementById("user").value.trim();
+  if (!userInput) {
+    alert("⚠️ Por favor, digite seu CPF ou Email!");
+    return;
+  }
+  
+  user = userInput;
+  
+  fetch(API, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "login", user })
+  }).catch(() => {});
+  
+  document.getElementById("loginBox").style.display = "none";
+  document.getElementById("hud").style.display = "block";
+  document.getElementById("controls").style.display = "flex";
+  document.getElementById("shop").style.display = "flex";
+}
+
+function startMove(direction) {
+  moveDirection = direction;
+  if (!moveInterval) {
+    moveInterval = setInterval(() => {
+      player.x += moveDirection * player.speed;
+      player.x = Math.max(0, Math.min(c.width - player.w, player.x));
+    }, 16);
+  }
+}
+
+function stopMove() {
+  moveDirection = 0;
+  if (moveInterval) {
+    clearInterval(moveInterval);
+    moveInterval = null;
+  }
+}
+
+// Controles por teclado
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') startMove(-1);
+  if (e.key === 'ArrowRight') startMove(1);
+  if (e.key === ' ' || e.key === 'Enter') shoot();
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') stopMove();
+});
+
+function shoot() {
+  const bulletSpeed = laser ? 12 : 10;
+  bullets.push({ x: player.x + 18, y: player.y, speed: bulletSpeed });
+  
+  if (laser) {
+    bullets.push({ x: player.x + 5, y: player.y, speed: bulletSpeed });
+    bullets.push({ x: player.x + 31, y: player.y, speed: bulletSpeed });
+  }
+}
+
+function spawnEnemy() {
+  const enemySpeed = 2 + fase * 0.3;
+  const enemyType = Math.random();
+  
+  if (enemyType < 0.7) {
+    enemies.push({ 
+      x: Math.random() * (c.width - 30), 
+      y: -30, 
+      w: 30, 
+      h: 30, 
+      speed: enemySpeed,
+      hp: 1,
+      type: 'normal'
+    });
+  } else {
+    enemies.push({ 
+      x: Math.random() * (c.width - 40), 
+      y: -40, 
+      w: 40, 
+      h: 40, 
+      speed: enemySpeed * 0.7,
+      hp: 3,
+      type: 'tank'
+    });
+  }
+}
+
+function spawnPowerup(x, y) {
+  if (Math.random() < 0.3) {
+    const types = ['health', 'points', 'speed'];
+    powerups.push({
+      x: x,
+      y: y,
+      type: types[Math.floor(Math.random() * types.length)],
+      speed: 2
+    });
+  }
+}
+
+function comprar(item) {
+  const prices = { vidas: 5.00, laser: 10.00, escudo: 7.00 };
+  
+  fetch(API, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ 
+      action: "comprar", 
+      user, 
+      item,
+      price: prices[item]
+    })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.pix) {
+      alert(`💰 PIX para pagamento:\n\n${d.pix}\n\nValor: R$ ${prices[item].toFixed(2)}`);
+    }
+  })
+  .catch(() => {
+    alert(`💰 Código PIX gerado!\n\nValor: R$ ${prices[item].toFixed(2)}`);
+  });
+  
+  // Ativar item temporariamente para demonstração
+  if (item === 'vidas') {
+    vidas += 3;
+  } else if (item === 'laser') {
+    laser = true;
+    document.getElementById('laserBtn').classList.add('powerup-active');
+    setTimeout(() => {
+      laser = false;
+      document.getElementById('laserBtn').classList.remove('powerup-active');
+    }, 30000);
+  } else if (item === 'escudo') {
+    escudo = true;
+    setTimeout(() => { escudo = false; }, 20000);
+  }
+}
+
+function createExplosion(x, y, color = 'orange') {
+  for (let i = 0; i < 15; i++) {
+    explosions.push({
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8,
+      life: 30,
+      color: color
+    });
+  }
+}
+
+function drawStars() {
+  stars.forEach(star => {
+    ctx.fillStyle = `rgba(255, 255, 255, ${star.size / 2})`;
+    ctx.fillRect(star.x, star.y, star.size, star.size);
+    star.y += star.speed;
+    if (star.y > c.height) {
+      star.y = 0;
+      star.x = Math.random() * c.width;
+    }
+  });
+}
+
+function update() {
+  ctx.clearRect(0, 0, c.width, c.height);
+  
+  drawStars();
+  
+  // Desenhar jogador
+  ctx.fillStyle = escudo ? "lime" : "cyan";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  
+  if (escudo) {
+    ctx.strokeStyle = "rgba(0, 255, 0, 0.5)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(player.x + 20, player.y + 20, 30, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  
+  // Tiros
+  bullets.forEach((b, i) => {
+    b.y -= b.speed;
+    
+    const gradient = ctx.createLinearGradient(b.x, b.y, b.x, b.y + 15);
+    gradient.addColorStop(0, 'yellow');
+    gradient.addColorStop(1, 'orange');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(b.x, b.y, 4, 15);
+    
+    if (b.y < -15) bullets.splice(i, 1);
+  });
+  
+  // Inimigos
+  enemies.forEach((e, i) => {
+    e.y += e.speed;
+    
+    if (e.type === 'tank') {
+      ctx.fillStyle = "purple";
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+      ctx.fillStyle = "white";
+      ctx.font = "12px Arial";
+      ctx.fillText(e.hp, e.x + 15, e.y + 25);
+    } else {
+      ctx.fillStyle = "red";
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+    }
+    
+    // Colisão com tiros
+    bullets.forEach((b, bi) => {
+      if (b.x < e.x + e.w && b.x + 4 > e.x && b.y < e.y + e.h && b.y + 15 > e.y) {
+        e.hp--;
+        bullets.splice(bi, 1);
+        
+        if (e.hp <= 0) {
+          createExplosion(e.x + e.w / 2, e.y + e.h / 2);
+          enemies.splice(i, 1);
+          score += e.type === 'tank' ? 30 : 10;
+          combo++;
+          lastComboTime = Date.now();
+          spawnPowerup(e.x, e.y);
+        }
+      }
+    });
+    
+    // Colisão com jogador
+    if (!escudo && 
+        player.x < e.x + e.w && 
+        player.x + player.w > e.x && 
+        player.y < e.y + e.h && 
+        player.y + player.h > e.y) {
+      createExplosion(e.x + e.w / 2, e.y + e.h / 2, 'red');
+      enemies.splice(i, 1);
+      vidas--;
+      combo = 0;
+    }
+    
+    if (e.y > c.height) {
+      enemies.splice(i, 1);
+      vidas--;
+      combo = 0;
+    }
+  });
+  
+  // Power-ups
+  powerups.forEach((p, i) => {
+    p.y += p.speed;
+    
+    ctx.fillStyle = p.type === 'health' ? 'lime' : p.type === 'points' ? 'gold' : 'cyan';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    
+    if (player.x < p.x + 10 && player.x + player.w > p.x - 10 &&
+        player.y < p.y + 10 && player.y + player.h > p.y - 10) {
+      if (p.type === 'health') vidas++;
+      if (p.type === 'points') score += 50;
+      if (p.type === 'speed') player.speed = Math.min(10, player.speed + 1);
+      powerups.splice(i, 1);
+    }
+    
+    if (p.y > c.height) powerups.splice(i, 1);
+  });
+  
+  // Explosões
+  explosions.forEach((exp, i) => {
+    ctx.fillStyle = `rgba(255, ${165 - exp.life * 3}, 0, ${exp.life / 30})`;
+    ctx.fillRect(exp.x, exp.y, 3, 3);
+    exp.x += exp.vx;
+    exp.y += exp.vy;
+    exp.life--;
+    if (exp.life <= 0) explosions.splice(i, 1);
+  });
+  
+  // Resetar combo após 2 segundos
+  if (Date.now() - lastComboTime > 2000) combo = 0;
+  
+  // Atualizar HUD
+  document.getElementById("vidas").innerText = vidas;
+  document.getElementById("score").innerText = score;
+  document.getElementById("fase").innerText = fase;
+  document.getElementById("combo").innerText = combo;
+  
+  if (score >= fase * 100) fase++;
+  
+  if (vidas <= 0) {
+    document.getElementById("finalScore").innerText = score;
+    document.getElementById("finalFase").innerText = fase;
+    document.getElementById("gameOver").style.display = "block";
+    
+    fetch(API, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "score", user, score, fase })
+    }).catch(() => {});
+    
+    return;
+  }
+  
+  requestAnimationFrame(update);
+}
+
+// Partículas de fundo
+function animateParticles() {
+  pCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+  pCtx.fillRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+  
+  for (let i = 0; i < 3; i++) {
+    const x = Math.random() * particlesCanvas.width;
+    const y = Math.random() * particlesCanvas.height;
+    pCtx.fillStyle = `rgba(0, 255, 255, ${Math.random() * 0.5})`;
+    pCtx.fillRect(x, y, 2, 2);
+  }
+  
+  requestAnimationFrame(animateParticles);
+}
+
+let spawnRate = 1000;
+setInterval(() => {
+  if (vidas > 0) spawnEnemy();
+  spawnRate = Math.max(400, 1000 - fase * 50);
+}, () => spawnRate);
+
+setInterval(spawnEnemy, 1000);
+animateParticles();
+</script>
+
+</body>
+</html>
